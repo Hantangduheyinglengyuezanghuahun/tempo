@@ -7,7 +7,7 @@ log_level = 'INFO'
 find_unused_parameters = True
 workflow = [('train', 1)]
 resume_from = None
-load_from = None
+load_from = "checkpoints/tempo_panoptic.pth"
 checkpoint_config = dict(interval=1)
 evaluation = dict(interval=1, metric=['mAP', 'mpjpe'], save_best='MPJPE 500mm')
 
@@ -38,14 +38,18 @@ space_size = [8000, 8000, 2000]
 space_center = [0, -500, 800]
 cube_size = [80, 80, 20]
 sub_space_size = [2000, 2000, 2000]
-sub_cube_size = [64, 64, 64]
-image_size = [960, 512]
-heatmap_size = [240, 128]
+sub_cube_size = [64, 64, 64]  # was [64,64,64]
+# image_size = [960, 512]
+# heatmap_size = [240, 128]
+# ...existing code...
+image_size = [512, 288]
+heatmap_size = [128, 72]
+# ...existing code...
 num_joints = 17
 num_features = 32
 root_idx = 11
 max_num_people = 10
-horizon = 4
+horizon = 3
 input_time = 3
 
 train_data_cfg = dict(
@@ -63,8 +67,13 @@ train_data_cfg = dict(
         '160906_band1',
         '160906_band2',
     ],
-    cam_list=[(0, 12), (0, 6), (0, 23), (0, 13), (0, 3)],
-    num_cameras=5,
+    # cam_list=[(0, 12), (0, 6), (0, 23), (0, 13), (0, 3)],
+    # num_cameras=5,
+        # ...existing code...
+    cam_list=[(0, 12), (0, 6), (0, 23)],  # reduce to 3 cams
+    num_cameras=3,
+    # ...existing code...
+
     seq_frame_interval=3,
     subset='train',
     root_id=[root_idx],
@@ -72,7 +81,7 @@ train_data_cfg = dict(
     space_size=space_size,
     space_center=space_center,
     sub_space_size=[2000, 2000, 2000],
-    sub_cube_size=[64, 64, 64],
+    sub_cube_size=[64, 64, 64], #was [64, 64, 64]
     cube_size=cube_size,
     cam_range=(0, 5),
     joints_format='coco')
@@ -129,7 +138,7 @@ backbone = dict(
 model = dict(
     type='RNNDetectAndRegress',
     backbone=backbone,
-    pretrained="./checkpoints/resnet_50_deconv.pth.tar",
+    pretrained="checkpoints/tempo_panoptic.pth",
     freeze_2d=False,
     use_2d_hmaps=False,
     num_features=num_features,
@@ -276,7 +285,7 @@ val_pipeline = [
 
 test_pipeline = val_pipeline
 
-data_root = '/home/rchoudhu/research/mmpose/data/panoptic/'
+data_root = '/home/xzhangha/tempo/data/panoptic'
 data = dict(
     samples_per_gpu=1,
     workers_per_gpu=12,

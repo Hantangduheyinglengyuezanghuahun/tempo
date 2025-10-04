@@ -327,6 +327,10 @@ class RNNVoxelSinglePose(BasePose):
             pose_loss = self.pose_head.get_loss(fused_pose_preds, pose_preds,
                                                 pseudo_targets, pseudo_weights)
             losses.update(pose_loss)
+            
+        # import gc
+        # gc.collect()
+        # torch.cuda.empty_cache()
 
         if return_preds:
             return pred, losses
