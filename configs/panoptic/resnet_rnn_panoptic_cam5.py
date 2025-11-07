@@ -6,8 +6,8 @@ dist_params = dict(backend='nccl')
 log_level = 'INFO'
 find_unused_parameters = True
 workflow = [('train', 1)]
-resume_from = None
-load_from = "checkpoints/tempo_panoptic.pth"
+resume_from = "work_dirs/resnet_rnn_panoptic_cam5/epoch_2.pth"
+load_from = None
 checkpoint_config = dict(interval=1)
 evaluation = dict(interval=1, metric=['mAP', 'mpjpe'], save_best='MPJPE 500mm')
 
@@ -39,11 +39,11 @@ space_center = [0, -500, 800]
 cube_size = [80, 80, 20]
 sub_space_size = [2000, 2000, 2000]
 sub_cube_size = [64, 64, 64]  # was [64,64,64]
-# image_size = [960, 512]
-# heatmap_size = [240, 128]
+image_size = [960, 512]
+heatmap_size = [240, 128]
 # ...existing code...
-image_size = [512, 288]
-heatmap_size = [128, 72]
+# image_size = [512, 288]
+# heatmap_size = [128, 72]
 # ...existing code...
 num_joints = 17
 num_features = 32
