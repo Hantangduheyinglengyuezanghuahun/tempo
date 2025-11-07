@@ -181,6 +181,7 @@ def main():
     if not distributed:
         model = MMDataParallel(model, device_ids=[args.gpu_id])
         outputs = single_gpu_test(model, data_loader)
+        print("[DEBUG]:" , outputs)
     else:
         model = MMDistributedDataParallel(
             model.cuda(),
@@ -228,8 +229,8 @@ def main():
         # Make video from frames
         print("Making video...")
         output_path = "./vis_2d_bboxes.avi"
-        video_writer = cv2.VideoWriter(
-            output_path, cv2.VideoWriter_fourcc(*'DIVX'), 10, (1152, 648))
+        fourcc = cv2.VideoWriter_fourcc(*'DIVX')
+        video_writer = None
         images = sorted(os.listdir(tmpdir))
         for idx, img_path in tqdm(enumerate(images), total=len(images)):
             img_path = os.path.join(tmpdir, img_path)
@@ -245,15 +246,39 @@ def main():
             for cam_idx, image_file in enumerate(input_image_files):
                 image = cv2.imread(image_file)
                 pose2d = cameras[cam_idx].world_to_pixel(skeletons[..., :3])
+                print("[DEBUG] The skleton is:", skeletons[..., :3])
                 for pose_idx, pose in enumerate(pose2d):
+                    print("[DEBUG] The pose is:", pose)
                     image = draw_2d_skeleton(image, pose, color=colors_cv2[int(roots[pose_idx][3] % 10)])
                 image = cv2.resize(image, (384, 216))
                 cam_images.append(image)
-            image2d_right = np.concatenate(cam_images[:3], axis=0)
-            image2d_bottom = np.concatenate(cam_images[3:], axis=1)
+
+            # Robust layout for any number of cameras
+            # Right column: up to 3 stacked images (pad with blanks if fewer)
+            right_col = cam_images[:3]
+            if len(right_col) == 0:
+                # No cameras at all; skip this frame
+                continue
+            while len(right_col) < 3:
+                right_col.append(np.zeros_like(right_col[0]))
+            image2d_right = np.concatenate(right_col, axis=0)
+
+            # Bottom row: remaining images; ensure at least one by padding if empty
+            bottom_row = cam_images[3:]
+            if len(bottom_row) == 0:
+                bottom_row = [np.zeros_like(right_col[0])]
+            image2d_bottom = np.concatenate(bottom_row, axis=1)
+
+            # Match 3D panel to bottom row width and 2x height
             image3d = cv2.resize(image3d, (image2d_bottom.shape[1], image2d_bottom.shape[0] * 2))
             final_image = np.concatenate([image3d, image2d_bottom], axis=0)
             final_image = np.concatenate([final_image, image2d_right], axis=1)
+
+            # Open writer lazily with actual frame size
+            if video_writer is None:
+                h, w = final_image.shape[:2]
+                video_writer = cv2.VideoWriter(output_path, fourcc, 10, (w, h))
+
             video_writer.write(final_image)
         video_writer.release()
         print("Done! Video written to %s" % output_path)
