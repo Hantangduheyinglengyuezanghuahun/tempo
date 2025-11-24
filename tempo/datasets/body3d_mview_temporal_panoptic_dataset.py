@@ -2,6 +2,7 @@
 import copy
 import glob
 import json
+import os
 import os.path as osp
 import pdb
 import pickle
@@ -98,6 +99,7 @@ class Body3DMviewTemporalPanopticDataset(Kpt3dMviewRgbTemporalDataset):
         ]
 
         self.load_config(data_cfg)
+        print("[DEBUG]:", data_cfg)
         self.ann_info['use_different_joint_weights'] = False
         self.camera_range = range(self.cam_range[0], self.cam_range[1])
 
@@ -115,17 +117,6 @@ class Body3DMviewTemporalPanopticDataset(Kpt3dMviewRgbTemporalDataset):
         else:
             raise NotImplementedError
 
-        # if osp.exists(self.db_file):
-        #     with open(self.db_file, 'rb') as f:
-        #         info = pickle.load(f)
-        #     assert info['sequence_list'] == self.seq_list
-        #     assert info['interval'] == self.seq_frame_interval
-        #     assert info['cam_list'] == self.cam_list
-        #     assert info['num_joints'] == self.num_joints
-        #     assert info['joints_format'] == self.joints_format
-        #     self.db = info['db']
-        # else:
-        #pdb.set_trace()
         self.db = self._get_db()
         info = {
             'sequence_list': self.seq_list,
@@ -137,10 +128,26 @@ class Body3DMviewTemporalPanopticDataset(Kpt3dMviewRgbTemporalDataset):
         }
         with open(self.db_file, 'wb') as f:
             pickle.dump(info, f)
-
+        print(f'[Debug]: Saved database to {self.db_file}')
+        print(f'[Debug]: File path (db_file):', self.db_file)
+        print(f'[Debug]: File path(ann_file):', ann_file)
         self.db_size = len(self.db)
 
         print(f'=> load {len(self.db)} samples')
+
+        self.debug_io = os.environ.get('TEMPO_DEBUG_IO', '0') == '1'
+
+        if self.debug_io:
+            img_prefix = getattr(self, 'img_prefix', None)
+            data_cfg = getattr(self, 'data_cfg', {})
+            seq_list = getattr(self, 'seq_list', data_cfg.get('seq_list', None))
+            cam_list = getattr(self, 'cam_list', data_cfg.get('cam_list', None))
+            print(f"[DEBUG][Dataset] img_prefix={img_prefix}")
+            print(f"[DEBUG][Dataset] seq_list={seq_list} cam_list={cam_list} num_cameras={getattr(self,'num_cameras',None)}")
+            print(f"[DEBUG][Dataset] db_len={len(self.db)}")
+            for i in range(min(6, len(self.db))):
+                p = self.db[i].get('image_file', None)
+                print(f"[DEBUG][Dataset] db[{i}].image_file={p}")
 
     def load_config(self, data_cfg):
         """Initialize dataset attributes according to the config.
@@ -214,7 +221,9 @@ class Body3DMviewTemporalPanopticDataset(Kpt3dMviewRgbTemporalDataset):
             cameras = self._get_cam(seq)
             curr_anno = osp.join(self.img_prefix, seq,
                                  'hdPose3d_stage1_coco19')
+            print("[DEBUG]: curr_anno:", curr_anno)
             anno_files = sorted(glob.iglob('{:s}/*.json'.format(curr_anno)))
+            print("[DEBUG]: anno_files,:", anno_files)
             nonzero_count = 0
             for i, file in enumerate(anno_files):
                 if self.subset in ['validation',] and i > 0.3 * len(anno_files):
@@ -528,6 +537,20 @@ class Body3DMviewTemporalPanopticDataset(Kpt3dMviewRgbTemporalDataset):
                 height = 1080
                 result['mask'] = [np.ones((height, width), dtype=np.float32)]
                 results[t][c] = result
+
+        if getattr(self, 'debug_io', False):
+            try:
+                it = getattr(self, 'input_time', 1)
+                nc = getattr(self, 'num_cameras', 1)
+                for t in range(it):
+                    base = nc * (idx + t)
+                    paths = []
+                    for c in range(nc):
+                        rec = self.db[base + c]
+                        paths.append(rec.get('image_file', 'N/A'))
+                    print(f"[DEBUG][Dataset] idx={idx} t={t} image_files={paths}")
+            except Exception as e:
+                print(f"[DEBUG][Dataset] path debug failed: {e}")
 
         output = self.pipeline(results)
 

@@ -54,10 +54,12 @@ train_data_cfg = dict(
     heatmap_size=[heatmap_size],
     num_joints=num_joints,
     seq_list=[
-        '160906_ian2',
+        '160906_ian2_1',
     ],
-    cam_list=[(0, 12), (0, 6), (0, 23), (0, 13), (0, 3)],
-    num_cameras=5,
+    # cam_list=[(0, 12), (0, 6), (0, 23), (0, 13), (0, 3)],
+    # num_cameras=5,
+    cam_list=[(0, 12), (0, 6)],
+    num_cameras=2,
     seq_frame_interval=3,
     subset='train',
     root_id=[root_idx],
@@ -266,7 +268,7 @@ val_pipeline = [
 
 test_pipeline = val_pipeline
 
-data_root = '/home/rchoudhu/research/mmpose/data/panoptic/'
+data_root = 'data/panoptic'
 data = dict(
     samples_per_gpu=1,
     workers_per_gpu=12,
@@ -301,3 +303,4 @@ data = dict(
         pipeline=test_pipeline,
         dataset_info={{_base_.dataset_info}}),
 )
+

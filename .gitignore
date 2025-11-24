@@ -39,4 +39,5 @@ launch.py
 
 outputs
 outputs_
-*.egg
+*.eggtmp/
+tmp/test_1.zip
